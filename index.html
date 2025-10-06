@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Crypto Hourly Predictor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: Arial, sans-serif; background: #f7f9fa; color: #23272f; max-width:600px; margin:auto; padding:20px;}
+        #container { background: white; border-radius: 12px; box-shadow: 0 2px 10px #ccc; padding: 24px;}
+        h1 { color: #0647ec; text-align:center;}
+        label, input, select, button { font-size: 1.05em;}
+        .section {margin-top:18px; margin-bottom:18px;}
+        #price, #prediction { font-size:1.2em; margin-top:12px;}
+    </style>
+</head>
+<body>
+    <div id="container">
+        <h1>Crypto Hourly Predictor</h1>
+        <div class="section">
+            <label for="crypto">Enter Crypto Symbol (e.g. BTC, ETH, ADA):</label>
+            <input id="crypto" type="text" value="BTC" maxlength="8" />
+            <button onclick="fetchAndPredict()">Analyze</button>
+        </div>
+        <div class="section">
+            <div id="price">Loading market data...</div>
+            <div id="prediction"></div>
+        </div>
+        <div style="text-align:right; font-size: 0.95em; margin-top:32px;">
+            <em>Data auto-refreshes every 10 seconds.</em>
+        </div>
+    </div>
+<script>
+// Fetch price and predict function
+async function fetchAndPredict() {
+    let symbol = document.getElementById("crypto").value.trim().toUpperCase();
+    if (!symbol) symbol = 'BTC';
+    document.getElementById("price").innerText = "Loading " + symbol + " market data...";
+    document.getElementById("prediction").innerText = "";
+
+    try {
+        // Get price from public API
+        const url = `https://api.coingecko.com/api/v3/simple/price?ids=${symbol.toLowerCase()}&vs_currencies=usd`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        // Fallback for symbol mapping (user may enter BTC, but coingecko uses 'bitcoin')
+        let price = null;
+        if (data[symbol.toLowerCase()]) {
+            price = data[symbol.toLowerCase()].usd;
+        } else if (symbol === 'BTC') {
+            const resp2 = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+            const data2 = await resp2.json();
+            price = data2.bitcoin.usd;
+        } else if (symbol === 'ETH') {
+            const resp3 = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd');
+            const data3 = await resp3.json();
+            price = data3.ethereum.usd;
+        }
+        if (price === null) {
+            document.getElementById("price").innerText = "Crypto symbol not found.";
+            document.getElementById("prediction").innerText = "";
+            return;
+        }
+        document.getElementById("price").innerText = `${symbol} Price: $${price}`;
+
+        // Simple prediction: random fluctuation for demo (not for trading!). Replace logic with any custom algorithm.
+        const growth = (Math.random() * 4 - 2).toFixed(2); // -2% to +2%
+        document.getElementById("prediction").innerText = `Predicted next 1 hour growth: ${growth}%`;
+    } catch (e) {
+        document.getElementById("price").innerText = "Failed to fetch data.";
+        document.getElementById("prediction").innerText = "";
+    }
+}
+
+// Auto-refresh every 10 seconds
+setInterval(fetchAndPredict, 10000);
+
+// First load
+fetchAndPredict();
+</script>
+</body>
+</html>
